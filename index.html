@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuéntanos cómo te fue · Laboratorio de IA · Vectiva Consulting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-base:     #F6F4EF;
+  --bg-surface:  #F0EDE5;
+  --bg-card:     #FCFBF8;
+
+  --text-hero:    #0A0A0A;
+  --text-primary: #4A4642;
+  --text-muted:   #88837D;
+  --text-dim:     #A5B1C2;
+
+  --accent-1: #0052FF; /* Acid Blue */
+  --accent-2: #00C3FF; /* Cyan */
+  --accent-1-light: rgba(0, 82, 255, 0.08);
+
+  --border-light: rgba(0,0,0,0.04);
+  --border-med:   rgba(0,0,0,0.08);
+
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 32px;
+}
+
+html { background-color: var(--bg-base); -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  margin: 0; display: flex; flex-direction: column;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0, 82, 255, 0.15); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0, 82, 255, 0.3); }
+
+.grain-overlay {
+  position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.025'/%3E%3C/svg%3E");
+}
+
+.scroll-indicator {
+  position: fixed; bottom: 105px; left: 50%;
+  background: var(--text-hero); color: #fff;
+  padding: 10px 18px; border-radius: 20px;
+  font-size: 13px; font-weight: 600; letter-spacing: 0.02em;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  display: flex; align-items: center; gap: 8px;
+  z-index: 1000; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.4s ease, visibility 0.4s ease, transform 0.4s ease;
+  transform: translateX(-50%) translateY(10px);
+}
+.scroll-indicator.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+.scroll-indicator span { display: inline-block; animation: bounceIndicator 1.5s infinite; }
+@keyframes bounceIndicator {
+  0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(3px); }
+  60% { transform: translateY(1px); }
+}
+
+/* ═══════════════════════════════════════════
+   FONDOS & PANTALLAS
+═══════════════════════════════════════════ */
+.bg-complex { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: var(--bg-base); }
+.bg-orb {
+  position: absolute; border-radius: 50%; filter: blur(90px);
+  animation: floatOrb 20s ease-in-out infinite alternate; opacity: 0.7;
+}
+.orb-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: radial-gradient(circle, rgba(0, 82, 255, 0.12), transparent 70%); }
+.orb-2 { bottom: -10%; right: -10%; width: 60vw; height: 60vw; background: radial-gradient(circle, rgba(0, 195, 255, 0.12), transparent 70%); animation-delay: -7s; }
+
+@keyframes floatOrb {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(4vw, -4vw) scale(1.05); }
+  100% { transform: translate(-2vw, 2vw) scale(1.1); }
+}
+
+.screen-full {
+  position: fixed; inset: 0; display: flex; justify-content: center; align-items: center;
+  z-index: 50; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+.screen-full.active { opacity: 1; visibility: visible; }
+
+.glass-card {
+  background: rgba(252, 251, 248, 0.65);
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 32px;
+  box-shadow: 0 40px 80px rgba(0, 82, 255, 0.05), inset 0 1px 1px rgba(255, 255, 255, 1);
+  padding: 80px 60px; text-align: center; max-width: 800px; width: 90%;
+  position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
+  transform: translateY(20px); transition: transform 1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.screen-full.active .glass-card { transform: translateY(0); }
+
+.glass-card::before, .glass-card::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.glass-card::before {
+  background:
+    linear-gradient(var(--accent-1), var(--accent-1)) top left / 12px 1px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) top left / 1px 12px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) top right / 12px 1px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) top right / 1px 12px no-repeat;
+  opacity: 0.3; margin: 24px; width: calc(100% - 48px); height: calc(100% - 48px);
+}
+.glass-card::after {
+  background:
+    linear-gradient(var(--accent-1), var(--accent-1)) bottom left / 12px 1px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) bottom left / 1px 12px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) bottom right / 12px 1px no-repeat,
+    linear-gradient(var(--accent-1), var(--accent-1)) bottom right / 1px 12px no-repeat;
+  opacity: 0.3; margin: 24px; width: calc(100% - 48px); height: calc(100% - 48px);
+}
+
+.p-logo { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; margin-bottom: 40px; position: relative; z-index: 2; }
+.p-logo-text { display: flex; flex-direction: column; justify-content: center; text-align: left; }
+.p-logo-name { font-weight: 800; font-size: 16px; letter-spacing: 0.15em; color: var(--text-hero); text-transform: uppercase; line-height: 1; }
+.p-logo-sub { font-weight: 500; font-size: 8px; letter-spacing: 0.25em; color: var(--text-muted); text-transform: uppercase; line-height: 1; margin-top: 3px; }
+.p-logo-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 8px rgba(0, 195, 255, 0.6); }
+
+.p-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(0, 82, 255, 0.15); border-radius: 100px; padding: 6px 16px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.15em; color: var(--accent-1); text-transform: uppercase; margin-bottom: 32px; font-weight: 700;
+}
+.p-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-1); }
+
+.p-title {
+  font-weight: 800; font-size: clamp(40px, 7vw, 64px); color: var(--text-hero); line-height: 1.08; letter-spacing: -0.04em; margin-bottom: 24px; position: relative; z-index: 2;
+}
+.p-title em {
+  display: block;
+  font-style: normal; font-weight: 500; letter-spacing: -0.03em;
+  font-size: 0.9em; line-height: 1.15;
+  color: var(--accent-1);
+}
+.p-desc { font-size: 18px; line-height: 1.6; max-width: 560px; margin-bottom: 48px; position: relative; z-index: 2; color: var(--text-primary); }
+
+.btn-main {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%); color: #fff;
+  font-size: 16px; font-weight: 600; padding: 20px 48px; border-radius: 100px; border: none;
+  cursor: pointer; letter-spacing: 0.02em; text-transform: uppercase;
+  box-shadow: 0 12px 32px rgba(0, 82, 255, 0.25), inset 0 1px 1px rgba(255,255,255,0.3);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; z-index: 2; overflow: hidden;
+}
+.btn-main::after {
+  content: ''; position: absolute; top: 0; left: -100%; width: 50%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+  transform: skewX(-20deg); transition: none;
+}
+.btn-main:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 16px 40px rgba(0, 82, 255, 0.35); }
+.btn-main:hover::after { left: 150%; transition: left 0.7s ease; }
+
+/* ═══════════════════════════════════════════
+   SURVEY WRAPPER & PROGRESS BAR
+═══════════════════════════════════════════ */
+.survey-wrapper {
+  display: none; flex-direction: column; width: 100%; max-width: 780px; margin: 0 auto;
+  padding: 60px 20px 120px; flex: 1; z-index: 10; position: relative;
+}
+
+.progress-fixed {
+  position: fixed; bottom: 40px; left: 50%; z-index: 100;
+  transform: translateX(-50%) translateY(100px); transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: rgba(255,255,255,0.7); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255,255,255,0.9); border-radius: 100px;
+  padding: 14px 28px; display: flex; align-items: center; gap: 24px;
+  box-shadow: 0 16px 40px rgba(0, 82, 255, 0.1);
+}
+.progress-fixed.visible { transform: translateX(-50%) translateY(0); }
+.progress-label {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 800;
+  letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-hero);
+}
+.progress-dots { display: flex; gap: 8px; align-items: center; }
+.p-dot {
+  width: 8px; height: 8px; border-radius: 8px;
+  background: rgba(0,0,0,0.12); transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.p-dot.completed { background: var(--accent-1); opacity: 0.5; }
+.p-dot.active {
+  width: 32px; background: var(--accent-1);
+  box-shadow: 0 0 12px rgba(0, 82, 255, 0.6);
+}
+
+/* ═══════════════════════════════════════════
+   STEPS (GLASSMORPHISM CARDS)
+═══════════════════════════════════════════ */
+.step {
+  display: none;
+  background: rgba(252, 251, 248, 0.55);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 32px 80px rgba(0, 82, 255, 0.06), inset 0 1px 1px rgba(255, 255, 255, 1);
+  padding: 64px 56px;
+  margin-bottom: 40px;
+}
+.step.active { display: block; }
+
+.step.active .q-block {
+  opacity: 0; animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.step.active .sec-title { opacity: 0; animation: slideUpFade 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+.step.active .q-block:nth-child(2) { animation-delay: 0.1s; }
+.step.active .q-block:nth-child(3) { animation-delay: 0.2s; }
+.step.active .q-block:nth-child(4) { animation-delay: 0.3s; }
+
+@keyframes slideUpFade {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sec-title {
+  font-size: 32px; font-weight: 800; color: var(--text-hero); letter-spacing: -0.03em;
+  display: flex; align-items: center; gap: 20px;
+  margin-bottom: 12px; padding-bottom: 24px;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.06);
+  line-height: 1.2;
+}
+.sec-sub { font-size: 15px; color: var(--text-muted); margin: -4px 0 40px; line-height: 1.6; font-weight: 500; }
+.sec-title-num {
+  font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--accent-1);
+  letter-spacing: 0.1em; background: rgba(255,255,255,0.9); border: 1px solid var(--border-light);
+  padding: 8px 14px; border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 82, 255, 0.08);
+}
+
+/* ═══════════════════════════════════════════
+   QUESTIONS & INPUTS (BORDERLESS)
+═══════════════════════════════════════════ */
+.q-block { margin-bottom: 56px; position: relative; }
+.q-block:last-child { margin-bottom: 0; }
+
+.q-label {
+  position: relative; font-size: 21px; font-weight: 700; color: var(--text-hero);
+  letter-spacing: -0.01em; line-height: 1.35; margin-bottom: 12px; display: block;
+}
+.q-hint { font-size: 15px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.5; font-weight: 500; }
+
+.input-floating { position: relative; margin-top: 24px; }
+.q-input-float {
+  width: 100%; border: none; border-bottom: 1px solid var(--border-med);
+  background: transparent; padding: 20px 0 8px;
+  font-family: var(--font-sans); font-size: 19px; color: var(--text-hero);
+  outline: none; transition: border-color 0.3s;
+  resize: none; overflow: hidden;
+}
+.float-label {
+  position: absolute; left: 0; top: 18px; font-size: 17px; color: var(--text-dim);
+  pointer-events: none; transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.q-input-float:focus ~ .float-label,
+.q-input-float:not(:placeholder-shown) ~ .float-label {
+  top: -8px; font-size: 12px; font-weight: 700; color: var(--accent-1); letter-spacing: 0.05em; text-transform: uppercase;
+}
+.input-line {
+  position: absolute; bottom: 0; left: 0; width: 0; height: 2px;
+  background: var(--accent-1); transition: width 0.4s ease;
+}
+.q-input-float:focus ~ .input-line { width: 100%; }
+
+/* ═══════════════════════════════════════════
+   CHIP CARDS (RADIOS)
+═══════════════════════════════════════════ */
+.chip-list { display: grid; gap: 14px; grid-template-columns: 1fr; }
+.chip-label {
+  position: relative; padding: 18px 22px;
+  background: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.9);
+  border-radius: var(--radius-md); display: flex; align-items: center; justify-content: space-between;
+  font-size: 15.5px; font-weight: 600; color: var(--text-primary); cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.02); overflow: hidden;
+}
+.chip-label input { position: absolute; opacity: 0; width: 0; height: 0; }
+.chip-label:hover {
+  transform: translateY(-2px); background: rgba(255,255,255,0.9);
+  box-shadow: 0 12px 24px rgba(0, 82, 255, 0.05);
+}
+.chip-label.selected {
+  background: rgba(255,255,255,1); border-color: var(--accent-1); color: var(--text-hero);
+  box-shadow: 0 12px 32px rgba(0, 82, 255, 0.12), inset 0 0 0 1px var(--accent-1);
+}
+
+.chip-indicator {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-med);
+  position: relative; transition: all 0.3s ease; flex-shrink: 0; margin-left: 16px;
+}
+.chip-label.selected .chip-indicator { border-color: var(--accent-1); background: var(--accent-1); }
+.chip-label.selected .chip-indicator::after {
+  content: ''; position: absolute; inset: 0; margin: auto;
+  width: 8px; height: 8px; background: #fff; border-radius: 50%;
+  animation: popIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+
+/* ═══════════════════════════════════════════
+   NAVIGATION BUTTONS
+═══════════════════════════════════════════ */
+.nav-buttons {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 56px; padding-top: 40px; border-top: 1px solid rgba(0,0,0,0.05);
+}
+.btn-nav {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  font-family: var(--font-sans); font-size: 15px; font-weight: 700;
+  padding: 16px 36px; border-radius: 100px; border: 1px solid transparent;
+  cursor: pointer; transition: all 0.3s ease;
+}
+.btn-next, .btn-submit { background: var(--text-hero); color: #fff; margin-left: auto; box-shadow: 0 8px 24px rgba(0,0,0,0.1); }
+.btn-next:hover, .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(0,0,0,0.2); }
+.btn-prev { background: transparent; color: var(--text-primary); border-color: rgba(0,0,0,0.1); }
+.btn-prev:hover { background: #fff; border-color: transparent; box-shadow: 0 8px 24px rgba(0,0,0,0.05); }
+.btn-submit { background: linear-gradient(135deg, var(--accent-1) 0%, var(--accent-2) 100%); box-shadow: 0 12px 32px rgba(0, 82, 255, 0.25); }
+.btn-submit:hover { box-shadow: 0 16px 40px rgba(0, 82, 255, 0.35); }
+
+/* ═══════════════════════════════════════════
+   GRACIAS & FOOTER
+═══════════════════════════════════════════ */
+.ty-icon {
+  width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 32px;
+  background: linear-gradient(135deg, rgba(0, 82, 255, 0.1) 0%, rgba(0, 195, 255, 0.1) 100%);
+  border: 1px solid rgba(0, 195, 255, 0.2); display: flex; align-items: center; justify-content: center; color: var(--accent-1);
+}
+.ty-icon svg { width: 40px; height: 40px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ty-title { font-size: clamp(32px, 5vw, 44px); font-weight: 800; color: var(--text-hero); margin-bottom: 20px; letter-spacing: -0.02em; }
+.ty-text { font-size: 17px; line-height: 1.6; max-width: 500px; margin: 0 auto; color: var(--text-primary); }
+
+.ft {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 32px 0; width: 100%; margin-top: auto;
+}
+.ft-conf { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; font-weight: 600; opacity: 0.6; }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .step { padding: 40px 24px; border-radius: 24px; margin-bottom: 24px; }
+  .glass-card { padding: 40px 24px; border-radius: 24px; }
+  .sec-title { font-size: 24px; gap: 12px; margin-bottom: 8px; padding-bottom: 16px; }
+  .sec-sub { margin-bottom: 32px; }
+  .sec-title-num { font-size: 13px; padding: 6px 10px; }
+  .q-block { margin-bottom: 40px; }
+  .q-label { font-size: 19px; }
+
+  .glass-card::before, .glass-card::after { display: none; }
+  .nav-buttons { flex-direction: column-reverse; gap: 16px; margin-top: 40px; padding-top: 32px; }
+  .btn-nav { width: 100%; font-size: 16px; padding: 14px 24px; }
+  .ft { flex-direction: column; gap: 16px; text-align: center; }
+
+  .progress-fixed { bottom: 24px; padding: 12px 24px; gap: 0; }
+  .progress-label { display: none; }
+  .p-dot { width: 6px; height: 6px; }
+  .p-dot.active { width: 24px; }
+
+  .scroll-indicator { bottom: 85px; padding: 8px 14px; font-size: 12px; }
+  .ty-title { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+
+<div class="grain-overlay"></div>
+<div class="bg-complex">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+</div>
+
+<!-- PORTADA -->
+<div class="screen-full active" id="portada">
+  <div class="glass-card">
+    <a href="https://vectivaconsulting.com" target="_blank" class="p-logo">
+      <div class="p-logo-text"><span class="p-logo-name">Vectiva</span><span class="p-logo-sub">Consulting</span></div>
+      <span class="p-logo-dot"></span>
+    </a>
+    <span class="p-eyebrow">Laboratorio de IA · Sesión 2</span>
+    <h1 class="p-title">Antes de<br>irte,<br><em>cuéntanos cómo te fue</em></h1>
+    <p class="p-desc">2 minutos, sin nombre. Solo queremos saber cómo te sentiste hoy y qué ajustar para que la sesión 3 tenga aún más sentido para ti.</p>
+    <button type="button" class="btn-main" onclick="startSurvey()">
+      Comenzar
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+    </button>
+  </div>
+</div>
+
+<!-- FORMULARIO -->
+<div class="progress-fixed" id="progressWrap">
+  <div class="progress-label" id="progressTxt">Paso 1 de 2</div>
+  <div class="progress-dots" id="progressDots">
+    <div class="p-dot active"></div>
+    <div class="p-dot"></div>
+  </div>
+</div>
+
+<div class="survey-wrapper" id="surveyContainer">
+  <form id="mainForm" onsubmit="handleSubmit(event)" novalidate>
+
+    <!-- STEP 1: LA SESIÓN DE HOY -->
+    <div class="step" id="step-1">
+      <div class="sec-title"><span class="sec-title-num">01</span> La sesión de hoy</div>
+      <p class="sec-sub">Sé honesto/a — esta encuesta es anónima, nadie sabe quién respondió qué.</p>
+
+      <div class="q-block">
+        <label class="q-label">¿Qué tan claro te resultó el contenido de hoy?</label>
+        <div class="chip-list">
+          <label class="chip-label"><input type="radio" name="claridad" value="Muy claro, seguí todo sin problema"> Muy claro, seguí todo sin problema <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="claridad" value="Claro, pero hubo partes densas"> Claro, pero hubo partes densas <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="claridad" value="Me costó seguir el ritmo en algunos momentos"> Me costó seguir el ritmo en algunos momentos <div class="chip-indicator"></div></label>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label">¿Qué tan aplicable sientes lo que vimos hoy a tu trabajo diario?</label>
+        <div class="chip-list">
+          <label class="chip-label"><input type="radio" name="utilidad" value="Muy aplicable, ya sé cómo usarlo"> Muy aplicable, ya sé cómo usarlo <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="utilidad" value="Aplicable, pero necesito practicar más"> Aplicable, pero necesito practicar más <div class="chip-indicator"></div></label>
+          <label class="chip-label"><input type="radio" name="utilidad" value="Todavía no le veo el uso claro en mi día a día"> Todavía no le veo el uso claro en mi día a día <div class="chip-indicator"></div></label>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button type="button" class="btn-nav btn-next" onclick="nextStep(1)">Siguiente paso</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: PARA LA SESIÓN 3 -->
+    <div class="step" id="step-2">
+      <div class="sec-title"><span class="sec-title-num">02</span> Para la sesión 3</div>
+      <p class="sec-sub">Esto es lo que más nos ayuda a ajustar el contenido antes de la próxima clase.</p>
+
+      <div class="q-block">
+        <label class="q-label">¿Qué te gustaría que ajustemos, profundicemos o cambiemos para la sesión 3?</label>
+        <p class="q-hint">Puede ser ritmo, ejemplos, un tema específico... lo que sea.</p>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="ajustes_sesion3" id="ajustes_sesion3" rows="2" placeholder=" "></textarea>
+          <label class="float-label" for="ajustes_sesion3">Cuéntanos, aunque sea informal</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <label class="q-label">¿Quedó algo de hoy sin resolver que quieras que retomemos?</label>
+        <div class="input-floating">
+          <textarea class="q-input-float" name="dudas_pendientes" id="dudas_pendientes" rows="2" placeholder=" "></textarea>
+          <label class="float-label" for="dudas_pendientes">Opcional</label>
+          <div class="input-line"></div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button type="button" class="btn-nav btn-prev" onclick="prevStep(2)">Atrás</button>
+        <button type="submit" class="btn-nav btn-submit">
+          Enviar
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+      </div>
+    </div>
+
+  </form>
+
+  <footer class="ft">
+    <span class="ft-conf">Confidencial · Vectiva Consulting · 2026</span>
+    <a href="https://vectivaconsulting.com" target="_blank" class="p-logo" style="margin-bottom:0; opacity:0.6;">
+      <div class="p-logo-text"><span class="p-logo-name" style="font-size:11px;">Vectiva</span><span class="p-logo-sub" style="font-size:6px;">Consulting</span></div>
+      <span class="p-logo-dot" style="width:4px; height:4px;"></span>
+    </a>
+  </footer>
+</div>
+
+<!-- GRACIAS -->
+<div class="screen-full" id="gracias">
+  <div class="glass-card">
+    <div class="ty-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+    <h2 class="ty-title">¡Gracias por tu feedback!</h2>
+    <p class="ty-text">Con esto ajustamos la sesión 3 para que tenga más sentido para el equipo.<br><br>Nos vemos pronto.</p>
+  </div>
+</div>
+
+<!-- SCROLL INDICATOR -->
+<div id="scrollIndicator" class="scroll-indicator">
+  Sigue bajando <span>↓</span>
+</div>
+
+<script>
+const TOTAL_STEPS = 2;
+let currentStep = 1;
+
+function startSurvey() {
+  const portada = document.getElementById('portada');
+  portada.classList.remove('active');
+  setTimeout(() => {
+    portada.style.display = 'none';
+    document.getElementById('surveyContainer').style.display = 'flex';
+    document.getElementById('progressWrap').classList.add('visible');
+    showStep(currentStep);
+  }, 800);
+}
+
+function checkScroll() {
+  const indicator = document.getElementById('scrollIndicator');
+  if (!indicator) return;
+  const isGracias = document.getElementById('gracias').classList.contains('active');
+  const isPortada = document.getElementById('portada').classList.contains('active');
+
+  if (isGracias || isPortada) {
+    indicator.classList.remove('show');
+    return;
+  }
+
+  const scrollContainer = document.documentElement;
+  const isScrollable = scrollContainer.scrollHeight > window.innerHeight + 10;
+  const isAtBottom = window.innerHeight + window.scrollY >= scrollContainer.scrollHeight - 50;
+
+  if (isScrollable && !isAtBottom) {
+    indicator.classList.add('show');
+  } else {
+    indicator.classList.remove('show');
+  }
+}
+
+window.addEventListener('scroll', checkScroll);
+window.addEventListener('resize', checkScroll);
+
+function showStep(step) {
+  for (let i = 1; i <= TOTAL_STEPS; i++) document.getElementById('step-' + i).classList.remove('active');
+  document.getElementById('step-' + step).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateProgressBar(step);
+  setTimeout(checkScroll, 500);
+}
+
+function nextStep(current) {
+  currentStep = current + 1; showStep(currentStep);
+}
+function prevStep(current) { currentStep = current - 1; showStep(currentStep); }
+
+function updateProgressBar(step) {
+  document.getElementById('progressTxt').textContent = 'Paso ' + step + ' de ' + TOTAL_STEPS;
+  const dots = document.querySelectorAll('.p-dot');
+  dots.forEach((dot, index) => {
+    dot.className = 'p-dot';
+    if (index + 1 < step) {
+      dot.classList.add('completed');
+    } else if (index + 1 === step) {
+      dot.classList.add('active');
+    }
+  });
+}
+
+document.querySelectorAll('textarea').forEach(tx => {
+  tx.addEventListener("input", function() {
+    this.style.height = 'auto';
+    this.style.height = (this.scrollHeight) + 'px';
+  });
+});
+
+document.querySelectorAll('.chip-label input').forEach(inp => {
+  inp.addEventListener('change', function(e) {
+    if (this.type === 'radio') {
+      const name = this.name;
+      document.querySelectorAll(`input[name="${name}"]`).forEach(r => r.closest('.chip-label').classList.remove('selected'));
+    }
+    if (this.checked) {
+      this.closest('.chip-label').classList.add('selected');
+    } else {
+      this.closest('.chip-label').classList.remove('selected');
+    }
+  });
+});
+
+function handleSubmit(e) {
+  e.preventDefault();
+
+  const submitBtn = document.querySelector('.btn-submit');
+  if (submitBtn) {
+    submitBtn.innerHTML = 'Enviando...';
+    submitBtn.style.opacity = '0.7';
+    submitBtn.style.cursor = 'wait';
+    submitBtn.disabled = true;
+  }
+
+  // ⚠️ Reemplaza esta URL por el Google Apps Script (u otro endpoint) donde
+  // quieras recibir las respuestas de esta encuesta post-sesión 2 de Uniandes
+  // (Escuela de Gobierno Alberto Lleras Camargo). No reutilices la URL de
+  // las encuestas de Epi-USE: es una hoja de cálculo distinta.
+  const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxQb_Yo_yn4P9wbsPnzhIdsCyNMfrJCACZ3d8ulhOt006u3WS9Eq01dV-i4RoyGwCp8/exec';
+  const data = new FormData(e.target);
+  const params = new URLSearchParams();
+
+  const camposSimples = ['claridad', 'utilidad', 'ajustes_sesion3', 'dudas_pendientes'];
+  camposSimples.forEach(name => {
+    if (data.get(name)) params.append(name, data.get(name));
+  });
+
+  fetch(APPS_SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: params })
+    .then(showThankYou).catch(showThankYou);
+}
+
+function showThankYou() {
+  document.getElementById('surveyContainer').style.display = 'none';
+  document.getElementById('progressWrap').classList.remove('visible');
+  document.getElementById('gracias').classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
